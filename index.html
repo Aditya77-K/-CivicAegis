@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CivicAegis | Interactive 3D Civic Guardian</title>
+    
+    <!-- SEO Meta Tags -->
+    <meta name="description" content="An autonomous, 3D AI-powered civic platform to report, validate, and resolve community infrastructure challenges. Under the aegis of Gemini.">
+    <meta name="keywords" content="civic, AI agent, smart city, Three.js, Gemini, Google AI Studio, infrastructure, crowdsourcing">
+    <meta name="author" content="CivicAegis Sentinel">
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Three.js CDN -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    
+    <!-- Leaflet Map CDNs -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    
+    <!-- Cyber Background Grid Overlay -->
+    <div class="grid-overlay"></div>
+    <div class="glow-sphere sphere-1"></div>
+    <div class="glow-sphere sphere-2"></div>
+
+    <!-- Main Navigation -->
+    <nav class="glass-nav">
+        <div class="nav-brand">
+            <i class="fa-solid fa-shield-halved brand-icon"></i>
+            <span>Civic<span>Aegis</span></span>
+            <div class="brand-badge">Gemini-Agent Powered</div>
+        </div>
+        
+        <div class="nav-actions">
+            <div class="sentinel-profile" id="user-profile">
+                <i class="fa-solid fa-user-shield profile-avatar"></i>
+                <div class="profile-info">
+                    <span class="profile-name">Sentinel-04</span>
+                    <span class="profile-title">Level 4 Citizen</span>
+                </div>
+            </div>
+            
+            <div class="karma-container" title="Civic Karma Points">
+                <i class="fa-solid fa-fire-flame-curved karma-icon"></i>
+                <span id="karma-score">1,420</span>
+                <span class="karma-label">Karma</span>
+            </div>
+            
+            <button class="btn btn-secondary" id="open-settings-btn" title="AI Configuration">
+                <i class="fa-solid fa-sliders"></i>
+                <span>API Settings</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- 3D Globe Workspace (Background & Interactive Center) -->
+    <div id="three-container"></div>
+    <div id="leaflet-container" class="hidden">
+        <!-- Floating Map Search Bar -->
+        <div class="map-search-box glass-panel">
+            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+            <input type="text" id="map-search-input" placeholder="Search city, region, or address...">
+            <button type="button" id="map-search-btn" class="btn btn-primary btn-mini">Search</button>
+            <div id="map-search-results" class="search-results-dropdown hidden"></div>
+        </div>
+        
+        <!-- Floating Confirm Button -->
+        <div class="map-confirm-box">
+            <button type="button" id="map-confirm-btn" class="btn btn-primary">
+                <i class="fa-solid fa-check"></i> Confirm Location
+            </button>
+        </div>
+    </div>
+    <div id="globe-tooltip" class="globe-tooltip hidden">Lat: 0.0, Lon: 0.0</div>
+    
+    <!-- 3D Legend HUD -->
+    <div class="hud-legend glass-panel">
+        <h4><i class="fa-solid fa-location-crosshairs"></i> Sector Status</h4>
+        <div class="legend-items">
+            <div class="legend-item"><span class="dot dot-high"></span> Critical (Water/Road)</div>
+            <div class="legend-item"><span class="dot dot-medium"></span> Pending Verification</div>
+            <div class="legend-item"><span class="dot dot-resolved"></span> Resolved by Aegis</div>
+        </div>
+        
+        <!-- Quick Select Buttons for easy location selection -->
+        <div class="quick-sectors">
+            <h5>Quick Select Sectors</h5>
+            <div class="quick-sector-buttons">
+                <button type="button" class="btn-quick-sector" data-lat="0.7" data-lon="1.2">Grid Alpha</button>
+                <button type="button" class="btn-quick-sector" data-lat="-0.4" data-lon="-1.0">Grid Beta</button>
+                <button type="button" class="btn-quick-sector" data-lat="0.1" data-lon="0.3">Grid Gamma</button>
+            </div>
+        </div>
+        
+        <div class="instruction-hud">Hover to read coordinates. Click globe to lock position.</div>
+        <button type="button" class="btn btn-secondary btn-full" id="toggle-view-btn" style="margin-top: 10px; font-size: 11px; padding: 6px 12px; border-radius: 8px;">
+            <i class="fa-solid fa-map"></i> <span>Switch to 2D Map</span>
+        </button>
+    </div>
+
+    <!-- Application Dashboard Layout -->
+    <main class="dashboard-layout">
+        
+        <!-- Left Column: Interactive Control & Report -->
+        <section class="dash-column left-column">
+            
+            <!-- Dynamic 3D Card: Report Panel -->
+            <div class="glass-card card-3d" id="report-card">
+                <div class="card-header">
+                    <i class="fa-solid fa-bullseye icon-blue"></i>
+                    <h2>Deploy Sentinel Report</h2>
+                </div>
+                <p class="card-subtitle">AI-powered classification & auto-resolution routing</p>
+                
+                <form id="report-form" class="report-form">
+                    <div class="input-group">
+                        <label>Location Coordinate</label>
+                        <div class="geo-input-wrapper">
+                            <i class="fa-solid fa-map-pin input-icon"></i>
+                            <input type="text" id="report-location" placeholder="Select on 3D globe or type address" value="Sector 42, Metro Grid Alpha" required autocomplete="off">
+                            <div id="report-location-results" class="search-results-dropdown hidden" style="top: 100%; margin-top: 5px;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="input-group">
+                        <label>Issue Media Upload</label>
+                        <div class="file-dropzone" id="file-dropzone">
+                            <input type="file" id="report-file" accept="image/*,video/*,audio/*" class="file-input-hidden">
+                            <i class="fa-solid fa-cloud-arrow-up drop-icon"></i>
+                            <p class="drop-text">Drag & drop photo, video, or audio file, or click to upload</p>
+                            <span class="file-name-display" id="file-name-display"></span>
+                        </div>
+                    </div>
+
+                    <!-- Micro-site Preset Templates -->
+                    <div class="input-group">
+                        <label class="label-flex">
+                            <span>Or select a simulation template:</span>
+                            <span class="helper-badge">Demo Mode</span>
+                        </label>
+                        <div class="template-grid">
+                            <button type="button" class="btn btn-template active" data-template="pothole">
+                                <i class="fa-solid fa-road"></i> Pothole
+                            </button>
+                            <button type="button" class="btn btn-template" data-template="leakage">
+                                <i class="fa-solid fa-droplet"></i> Water Main Leak
+                            </button>
+                            <button type="button" class="btn btn-template" data-template="power">
+                                <i class="fa-solid fa-bolt"></i> Broken Streetlight
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-full" id="submit-report-btn">
+                        <i class="fa-solid fa-brain"></i>
+                        <span>Analyze & Dispatch Report</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Dynamic 3D Card: Live Stats & Analytics -->
+            <div class="glass-card card-3d" id="analytics-card">
+                <div class="card-header">
+                    <i class="fa-solid fa-chart-simple icon-green"></i>
+                    <h2>Impact Dashboard</h2>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-mini">
+                        <span class="stat-value" id="stats-total">42</span>
+                        <span class="stat-label">Total Reports</span>
+                    </div>
+                    <div class="stat-mini">
+                        <span class="stat-value text-green" id="stats-resolved">28</span>
+                        <span class="stat-label">Resolved</span>
+                    </div>
+                    <div class="stat-mini">
+                        <span class="stat-value text-orange" id="stats-pending">14</span>
+                        <span class="stat-label">Sentinel Audits</span>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="impactChart"></canvas>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Right Column: AI Console & Community Feed -->
+        <section class="dash-column right-column">
+            
+            <!-- Agentic Workspace: Autonomous AI Guardian Console -->
+            <div class="glass-card card-3d console-card" id="agent-console-card">
+                <div class="card-header border-bottom">
+                    <div class="header-left">
+                        <div class="pulse-indicator"></div>
+                        <i class="fa-solid fa-terminal icon-purple"></i>
+                        <h2>Aegis Autonomous Agent Workspace</h2>
+                    </div>
+                    <span class="agent-status" id="agent-status-label">Standby</span>
+                </div>
+                
+                <!-- Simulated terminal logs showing agent thinking processes -->
+                <div class="console-terminal" id="console-terminal">
+                    <div class="terminal-line system-line">[SYSTEM] CivicAegis core loaded under Gemini 1.5/2.0 API guidelines.</div>
+                    <div class="terminal-line system-line">[SYSTEM] Interactive 3D sector mapping online. Waiting for telemetry data...</div>
+                </div>
+
+                <!-- Interactive generated report / email -->
+                <div class="agent-dispatch-panel hidden" id="agent-dispatch-panel">
+                    <div class="dispatch-header">
+                        <span class="dispatch-title"><i class="fa-regular fa-envelope-open"></i> Generated Municipal Action Draft</span>
+                        <button type="button" class="btn btn-mini" id="copy-draft-btn" title="Copy text"><i class="fa-solid fa-copy"></i></button>
+                    </div>
+                    <div class="dispatch-content" id="dispatch-content-text">
+                        <!-- Populated dynamically by Gemini or simulator -->
+                    </div>
+                    <div class="dispatch-actions">
+                        <button type="button" class="btn btn-secondary btn-mini" id="regenerate-draft-btn">
+                            <i class="fa-solid fa-rotate"></i> Re-generate
+                        </button>
+                        <button type="button" class="btn btn-primary btn-mini" id="send-dispatch-btn">
+                            <i class="fa-solid fa-paper-plane"></i> File official Complaint
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Glass Card: Hyperlocal Community Activity Feed -->
+            <div class="glass-card card-3d" id="feed-card">
+                <div class="card-header">
+                    <i class="fa-solid fa-tower-broadcast icon-blue"></i>
+                    <h2>Active Sector Activity</h2>
+                </div>
+                <p class="card-subtitle">Real-time local audits and community validations</p>
+                
+                <div class="feed-list" id="feed-list">
+                    <!-- Loaded dynamically -->
+                </div>
+            </div>
+
+            <!-- Glass Card: Gamified Leaderboard -->
+            <div class="glass-card card-3d" id="leaderboard-card">
+                <div class="card-header">
+                    <i class="fa-solid fa-trophy icon-orange"></i>
+                    <h2>Civic Leaderboard</h2>
+                </div>
+                <div class="leaderboard-list">
+                    <div class="leaderboard-item rank-1">
+                        <span class="rank">#1</span>
+                        <div class="citizen-info">
+                            <span class="name">AegisSentinel-01</span>
+                            <span class="role">Chief Guardian</span>
+                        </div>
+                        <span class="points">3,450 XP</span>
+                    </div>
+                    <div class="leaderboard-item rank-2">
+                        <span class="rank">#2</span>
+                        <div class="citizen-info">
+                            <span class="name">GreenVibe_26</span>
+                            <span class="role">Urban Auditor</span>
+                        </div>
+                        <span class="points">2,910 XP</span>
+                    </div>
+                    <div class="leaderboard-item rank-3">
+                        <span class="rank">#3</span>
+                        <div class="citizen-info">
+                            <span class="name">UrbanPotholeFixer</span>
+                            <span class="role">Local Hero</span>
+                        </div>
+                        <span class="points">2,100 XP</span>
+                    </div>
+                    <div class="leaderboard-item current-user">
+                        <span class="rank">#4</span>
+                        <div class="citizen-info">
+                            <span class="name">Sentinel-04 (You)</span>
+                            <span class="role">Level 4 Citizen</span>
+                        </div>
+                        <span class="points" id="user-points-display">1,420 XP</span>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+        
+    </main>
+
+    <!-- Global API settings Modal -->
+    <div class="modal-overlay hidden" id="settings-modal">
+        <div class="modal-card glass-panel">
+            <div class="modal-header">
+                <h2><i class="fa-solid fa-gears icon-blue"></i> AI Studio API Configuration</h2>
+                <button class="close-modal-btn" id="close-settings-btn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <p>Provide your **Google AI Studio API Key** to run live Gemini multimodal vision checks and agentic reports. The key is securely stored in your local browser storage and is never uploaded elsewhere.</p>
+                
+                <div class="input-group">
+                    <label>Gemini API Key</label>
+                    <div class="api-input-wrapper">
+                        <i class="fa-solid fa-key input-icon"></i>
+                        <input type="password" id="api-key-input" placeholder="AIzaSy...">
+                        <button class="btn btn-secondary" id="toggle-key-visibility" type="button">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="api-status-box" id="api-status-indicator">
+                    <span class="status-dot status-offline"></span>
+                    <span class="status-text">Using Local Offline Mock Sandbox Mode</span>
+                </div>
+
+                <div class="note-box">
+                    <strong>💡 How to get an API key:</strong>
+                    <ol>
+                        <li>Go to <a href="https://aistudio.google.com/" target="_blank">Google AI Studio</a></li>
+                        <li>Click <strong>Get API Key</strong> in the top menu</li>
+                        <li>Create a key and paste it here.</li>
+                    </ol>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="clear-api-key-btn">Clear Key</button>
+                <button class="btn btn-primary" id="save-api-key-btn">Save Configurations</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alert notifications -->
+    <div class="notification-container" id="notification-container"></div>
+
+    <!-- App Script -->
+    <script src="app.js"></script>
+</body>
+</html>
